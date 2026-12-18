@@ -5,21 +5,53 @@ An original sci-fi orbital-drop shooter for WebXR headsets (Meta Quest 2/3/3S/Pr
 **Play:** https://buildrandomstuff.github.io/starfall/ — open it in Quest Browser and press **Enter VR**.
 
 ## What you do
-- Walk the carrier *Long Vigil*. Pick a planet on the holo table, set your loadout in the armory, buy ship modules with samples and armor paint with medals, then launch from the drop pod.
-- On the planet, activate two relays and hold the area while they uplink. Search outposts and collect samples, then call the shuttle at the pad and defend it until it lands.
-- Samples only count if you extract. If you go down, you drop them where you fell.
-- Four worlds: forest, desert, ice and volcanic, each with its own weather and enemies.
+1. **Pick a world.** Grab the glowing handle on the war table (or point and pull the trigger). A top-down star map opens with **75 planets** split between three factions: the **red** sector (Rustline machines), the **yellow** sector (Chitter swarm) and the **purple** sector (the Hollow, the walking dead). Move the cursor with the stick and select a planet.
+2. **Pick a mission.** The planet becomes a 3D globe. Roll it with the stick; the mission pin facing you is selected. Missions: light the relays, purge the nests/foundries/crypts, hunt a faction leader, or recover a black box.
+3. **Pick a landing zone** on the mission map, and set the **difficulty from 1 to 10** (right stick flick, or Z / X on desktop). Difficulty scales enemy numbers, toughness, heavy units, time limit and rewards.
+4. **Board.** Step onto one of the four drop platforms at the back of the bay to drop down into your pod. Choose your primary, armor, equipment and four uplinks there.
+5. **Salute to drop.** Squeeze the right grip and hold your fist to your chin (T on desktop). In a squad, the pods launch once everyone has saluted.
+
+Every mission map is generated from its own seed: terrain, craters, ridges, water, lava, objective sites, outposts, ultra caches and patrols are different each time.
+
+## Factions
+Each faction fights differently and has its own lineup:
+- **Chitter swarm:** Skitters, Crawlers, Spitters (acid lobs), Leapers (pounce), Shriekers (flyers), Brutes, Chargers (armored front), Nests, and the Hivelord.
+- **Rustline machines:** Troopers, Scrappers, Drones, Rocketeers, Berserkers, Bulwarks (shield walls), Stompers, Tanks, Foundries, and the Siege Crawler.
+- **The Hollow:** Shamblers, Runners, Bloaters (burst on death), Husks, Wailers, Wraiths (floating), Abominations, Crypts, and the Gravelord.
+
+## Uplinks (31)
+Enter a direction code on the wrist pad, then throw the beacon with your gun hand. Throws are aim-assisted and reach 40 m or more.
+- **Orbital:** Lance, Barrage, Nova, Rail Shot, Walking Barrage, Cryo Burst, Stasis Field, Smoke Screen
+- **Air:** Strafing Run, Starburst Cluster (a firework of 32 bomblets), Napalm Run, Hunter Missiles (lock on and chase targets), Bunker Buster
+- **Sentries and fields:** MG, Rocket, Tesla and Mortar sentries, Minefield, Shield Dome, Medic Field, Decoy Beacon
+- **Support weapons:** charge-up Rail Cannon, Rocket Launcher, lock-on Seeker Launcher, Hailstorm MG, Flamethrower, Arc Thrower, Grenade Launcher (switch with B or 1/2)
+- **Titan Exosuit:** a walking tank with a gatling arm and a rocket pod, plus Reinforce and Supply Pod.
+
+Buy uplinks with requisition on the uplink board (left wall) and carry four.
+
+### Titan Exosuit
+Walk up and board it. The hull, pelvis and each arm take damage separately; losing an arm loses that weapon, and pelvis damage slows it. When it's wrecked you get **5 seconds** to get out and run before it self-destructs. If the final hit lands on the **pelvis**, or **both arms are already gone**, it blows immediately with no warning.
+
+## Progress
+- **Requisition** (missions) buys weapons, armor and uplinks. **Medals** come from missions, side objectives and challenges.
+- **Ultra** is found in purple ultra caches on every map, and earned from challenges and major orders. Ultra caches are personal, not shared.
+- **Battle bonds** cost **1000 ultra** each to unlock. Then spend medals on their items: the TC-9 Thunderclap heavy machine gun, SL-3 Sunlance plasma rifle, RX-8 Reaper, Juggernaut, Phoenix and Wraith armor, the Aegis shield pack, Overclock module, Field medic kit and paints. Bond gear is yours alone.
+- **Challenges** (right wall) pay ultra and medals, then the bar rises for the next tier.
+- The **galactic war** tracks liberation for every planet and faction, plus a major order.
+
+## HUD and mechanics
+- Futuristic HUD with a compass across the top, vitals, ammo/stims/grenades/lives, and the mission timer. In VR it floats in your view (it can be turned off in settings).
+- **Wrist map** on your off-hand wrist: a minimap plus the objective list. Point your gun hand at an orange objective and pull the trigger to **pin** it to the compass (P on desktop cycles pins).
+- **Dive:** double-tap X (Space on desktop) to dive one to two meters. You're briefly invulnerable, but it costs a lot of stamina. Hold X to stim.
 
 ## Co-op (up to 4 players)
-Aboard the carrier, go to the **Squad co-op** panel on the back wall, left of the drop pod.
-- **Host a squad** gives you a 5-digit code. Share it with your friends.
-- **Join a squad**: type the code on the panel's keypad (or the number keys on desktop).
-- The host picks the planet and launches the drop pod, and the whole squad drops together. Friends who join while a mission is underway drop in next to the host.
-- Reinforcements, samples, requisition and medal finds are shared. The shuttle leaves when every living squad member is on the pad. Each player keeps their own progress and upgrades.
-- **Mic** turns on voice chat (also in the in-game menu). Teammates get quieter the farther away they are.
-- VR and desktop players can play together.
+Aboard the carrier, use the **Squad co-op** panel on the back wall.
+- **Host a squad** gives you a 5-digit code. Friends type it in under **Join a squad**.
+- The host sets the mission on the star map. Everyone boards a pod and salutes, and the squad drops together. Friends who join during a mission board a pod and salute to drop in next to the host.
+- Reinforcements, samples and extraction are shared. Ultra caches, bonds and challenges are personal.
+- **Mic** turns on proximity voice chat. VR and desktop players can play together.
 
-Co-op is peer-to-peer (WebRTC via [PeerJS](https://peerjs.com)). The host's game runs the mission, so the host needs a decent connection. It uses PeerJS's free public signaling server, so all players need internet access. For a local test server, run `npx peerjs --port 9000` and open the page with `?peer=localhost:9000`.
+Co-op is peer-to-peer (WebRTC via [PeerJS](https://peerjs.com)). The host runs the mission and the public PeerJS signaling server connects players, so everyone needs internet access. For a local test server run `npx peerjs --port 9000` and open the page with `?peer=localhost:9000`.
 
 ## Controls
 | | Quest / VR | Desktop |
@@ -27,18 +59,17 @@ Co-op is peer-to-peer (WebRTC via [PeerJS](https://peerjs.com)). The host's game
 | Move | Left stick (click to sprint) | WASD, Shift to sprint |
 | Turn | Right stick (snap or smooth) | Mouse |
 | Fire | Right trigger | Left click |
-| Reload | A | R |
-| Use | Left trigger, or press buttons with your hand | E (click on the ship) |
-| Stim | X | F |
-| Uplinks | Hold left grip, flick right stick for the code, throw the beacon and let go | Hold Q, enter the code with WASD or arrows, release Q |
-| Menu | Y / B | Esc |
+| Reload / swap weapon | A / B | R / 1, 2 |
+| Grenade | Left trigger (when not pointing at anything) | G or right click |
+| Use | Point and pull a trigger, or press with your hand | E or click |
+| Dive / stim | Double-tap X / hold X | Space / F |
+| Uplinks | Hold left grip, flick right stick for the code, throw with the right hand and release the trigger | Hold Q, enter the code with WASD or arrows, release Q |
+| Star map | Left stick, A select, B back, right stick flick for difficulty | WASD, Enter, Backspace, Z / X |
+| Salute (in pod) | Right grip, fist to chin | T |
+| Exosuit | Right trigger gatling, left trigger rockets, B exit | Left / right click, E exit |
+| Menu | Y | Esc |
 
-Uplink codes: Orbital Lance → → ↓ ↑ · Strafing Run ↑ → ← · Supply Pod ↓ ← ↓ → · Sentry Turret ↓ ↑ → ↓
-
-Comfort and graphics options (snap angle, smooth turning, vignette, move speed, weapon hand, sun shadows) are on the carrier's left wall. Sun shadows default to **Auto**: on for desktop, off in VR to keep the frame rate up on standalone headsets. Progress saves in the browser's local storage.
-
-## Look
-Armor, weapons, enemies, drop capsules, the sentry, the strike craft and the shuttle are built in code from beveled and faceted parts. Parts that share a material are merged into one mesh to keep draw calls low on Quest. Lighting uses filmic tone mapping and reflections from an environment map generated for each planet's sky. Effects include noise-shaded fireballs, smoke, sparks, debris, shockwave rings, scorch marks, travelling tracers and muzzle flashes.
+Comfort and graphics options (snap angle, smooth turning, vignette, move speed, weapon hand, shadows, VR HUD) are on the carrier's left wall. Progress saves in the browser's local storage.
 
 ## Run locally
 WebXR needs HTTPS or localhost:
