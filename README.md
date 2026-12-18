@@ -35,7 +35,10 @@ Co-op is peer-to-peer (WebRTC via [PeerJS](https://peerjs.com)). The host's game
 
 Uplink codes: Orbital Lance → → ↓ ↑ · Strafing Run ↑ → ← · Supply Pod ↓ ← ↓ → · Sentry Turret ↓ ↑ → ↓
 
-Comfort options (snap angle, smooth turning, vignette, move speed, weapon hand) are on the carrier's left wall. Progress saves in the browser's local storage.
+Comfort and graphics options (snap angle, smooth turning, vignette, move speed, weapon hand, sun shadows) are on the carrier's left wall. Sun shadows default to **Auto**: on for desktop, off in VR to keep the frame rate up on standalone headsets. Progress saves in the browser's local storage.
+
+## Look
+Armor, weapons, enemies, drop capsules, the sentry, the strike craft and the shuttle are built in code from beveled and faceted parts. Parts that share a material are merged into one mesh to keep draw calls low on Quest. Lighting uses filmic tone mapping and reflections from an environment map generated for each planet's sky. Effects include noise-shaded fireballs, smoke, sparks, debris, shockwave rings, scorch marks, travelling tracers and muzzle flashes.
 
 ## Run locally
 WebXR needs HTTPS or localhost:
