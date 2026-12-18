@@ -151,6 +151,14 @@ const MTYPES={
  purge:{name:f=>'Purge the '+FACTIONS[f].structures,desc:f=>`Destroy three ${FACTIONS[f].structures.toLowerCase()}. Bullets barely scratch them: use explosives, rockets and orbital strikes.`},
  hunt:{name:f=>'Eliminate the '+FACTIONS[f].boss,desc:f=>`A ${FACTIONS[f].boss} commands this front. Track it down and bring it down, then extract.`},
  box:{name:()=>'Recover the Black Box',desc:()=>'A survey probe went down here. Reach the wreck, pull the flight data and hold until the upload finishes.'},
+ silo:{name:()=>'Fire the Sunspear',desc:()=>'A dormant defense missile sits in a buried silo. Prime the fuel pump, punch in the launch code and send the Sunspear into the enemy orbital nest.'},
+ jammer:{name:()=>'Silence the Jammer',desc:()=>`An enemy jammer tower blocks every uplink within ${55} m. Fight your way in without call-ins, enter the override code and blow it apart.`},
+ drill:{name:()=>'Tap the Deep Vein',desc:()=>'Start a core drill over a rich mineral vein and keep it alive. The noise pulls in every hostile nearby. If they wreck the rig, restart it.'},
+ escort:{name:()=>'Lead the Survivors Out',desc:()=>'Colonists are sealed in a shelter. Open the doors and walk them to the lifter. They only move while a Warden is close, and the enemy will hunt them.'},
+ cargo:{name:()=>'Restore the Battery Bank',desc:()=>'Carry three power cells from a crashed supply pod to the dead battery bank. Carriers are slow and drop the cell if they fall.'},
+ cull:{name:f=>({bio:'Cull the Brood',mech:'Scrap the War Column',dead:'Lay the Horde to Rest'})[f],desc:f=>`The ${FACTIONS[f].name} are massing here. Break their numbers: kill as many as the count demands. They keep coming.`},
+ raid:{name:()=>'Lightning Raid',desc:f=>`Short window. Four ${FACTIONS[f].structures.toLowerCase()} sit close together. Burn them all before the Long Vigil leaves orbit early.`},
+ banner:{name:()=>'Claim the High Ground',desc:()=>'Take the hill and raise the Warden standard. The flag only climbs while you stand by it and no enemy is within 20 m.'},
 };
 const angDist=(a1,o1,a2,o2)=>Math.acos(clamp(Math.sin(a1)*Math.sin(a2)+Math.cos(a1)*Math.cos(a2)*Math.cos(o1-o2),-1,1));
 function planetMissions(p){const r=mulberry(strHash(p.id)^Math.imul((S.war|0)+1,2654435761));const n=3+(r()*3|0),T=Object.keys(MTYPES),out=[];
@@ -1014,10 +1022,11 @@ function planWorld(p,mis){const r=mulberry((mis.seed^0x5bd1e995)>>>0),R=(a,b)=>a
  if(mis.type==='relay'){main.push(site(base,40,95,8,'relay'),site(base+2.1,45,100,8,'relay'))}
  else if(mis.type==='purge'){for(let i=0;i<3;i++)main.push(site(base+i*2.1,50,110,7,'struct'))}
  else if(mis.type==='hunt'){main.push(site(base,60,100,12,'boss'))}
+ else if(MISX[mis.type])main.push(...MISX[mis.type].plan(site,base,R,raw));
  else main.push(site(base,50,95,9,'box'));
  const pad=site(base+3.5,60,105,11,'pad');
  const pois=[site(base+1.1,35,110,7,'poi'),site(base+2.9,40,110,7,'poi'),site(base+4.9,45,115,7,'poi')];
- const side=mis.type!=='purge'?site(base+5.6,50,115,6,'side'):null;
+ const side=mis.type!=='purge'&&mis.type!=='raid'?site(base+5.6,50,115,6,'side'):null;
  const ultra=[0,1,2].map(i=>site(base+i*2.2+.7,25,120,2,'ultra'));
  return{B,raw,sites,main,pad,pois,side,ultra,lava,water,seed:mis.seed}}
 // top-down landing zone map for the war table
@@ -1114,11 +1123,12 @@ function buildWorld(p,mis,diff,lz){
  // mission
  const D=DIFF(diff),lives=D.lives+(S.mods.reinf?2:0),f=p.faction,F=FACTIONS[f];
  M={p,mis,diff,D,seed,eid:1,dying:[],scorch:[],gone:new Set(),emap:new Map(),uses:{},used:{},t:0,limit:D.lim,lives,maxLives:lives,phase:'main',relays:[],pois:[],pickups:[],enemies:[],bolts:[],beacons:[],sentries:[],fx:[],projs:[],areas:[],mines:[],mechs:[],objs:[],pin:null,
-  carry:{c:0,r:0},found:{req:0,medals:0,pois:0,side:0,ultra:0},kills:0,spawnT:35*D.rate,sites,pad:null,shuttle:null,extractT:0,ended:false,markers:[],lz:spawn};
+  carry:{c:0,r:0},codes:[],otg:[],extraSpawn:[],hot:false,mx:null,found:{req:0,medals:0,pois:0,side:0,ultra:0},kills:0,spawnT:35*D.rate,sites,pad:null,shuttle:null,extractT:0,ended:false,markers:[],lz:spawn};
  const OBJ=(o)=>{o.id=M.objs.length;o.done=false;o.mk=makeMarker(o.name,o.main?'#ffb060':'#ffd0a0');M.objs.push(o);return o};
  if(mis.type==='relay')pl.main.forEach((s,i)=>{const r=makeRelay(s,i?'Relay B':'Relay A',{dur:20});M.relays.push(r);OBJ({kind:'relay',name:r.name,pos:r.pos,main:1,ref:r});r.mk.show=false});
  else if(mis.type==='box'){const s=pl.main[0];makeWreck(s);const r=makeRelay(s,'Black box',{dur:30,off:[4.5,0,3]});M.relays.push(r);r.mk.show=false;OBJ({kind:'relay',name:'Black box',pos:r.pos,main:1,ref:r})}
  else if(mis.type==='purge')pl.main.forEach((s,i)=>OBJ({kind:'struct',name:F.structure+' '+'ABC'[i],pos:V(s.x,s.h,s.z),main:1,etype:F.structId}));
+ else if(MISX[mis.type])MISX[mis.type].build(pl,OBJ,F,D);
  else{const s=pl.main[0];OBJ({kind:'boss',name:F.boss,pos:V(s.x,s.h,s.z),main:1,etype:F.bossId})}
  if(pl.side)OBJ({kind:'struct',name:'Optional: '+F.structure,pos:V(pl.side.x,pl.side.h,pl.side.z),main:0,etype:F.structId,side:1});
  M.pad=makePad(pl.pad);M.pad.mk.show=false;OBJ({kind:'pad',name:'Extraction',pos:M.pad.pos,main:0,pad:1});
@@ -1131,6 +1141,7 @@ function buildWorld(p,mis,diff,lz){
  if(NET.role!=='client'){M.objs.forEach(o=>{if(!o.etype)return;const e=spawnEnemy(o.pos.clone(),false,o.etype,100+o.id);if(e){o.eid=e.id;e.home.copy(o.pos)}
 });M.eid=Math.max(M.eid,200);
   M.objs.forEach(o=>{if(o.kind==='boss')for(let k=0;k<3;k++)spawnEnemy(V(o.pos.x+rnd(-9,9),0,o.pos.z+rnd(-9,9)),false)});
+  M.extraSpawn.forEach(p=>spawnEnemy(p,false));
   [...pl.main,...pl.pois,pl.side].filter(Boolean).forEach(s=>{for(let k=0;k<D.patrol;k++)spawnEnemy(V(s.x+rnd(-10,10),0,s.z+rnd(-10,10)),false)})}
  [shuttleGeo,nacGeo,rampGeo,gearGeo,jetGeo,podCore,podPetal,sentryGeo,sentryBase,beaconGeo,rocketGeo].forEach(f=>f());
  world.traverse(o=>{if(o.isMesh&&!o.userData.noSh&&!o.material.transparent&&!o.material.isMeshBasicMaterial&&!o.material.isShaderMaterial)o.castShadow=true});
@@ -1138,7 +1149,7 @@ function buildWorld(p,mis,diff,lz){
 
 // ---- mission objects ----
 function makeRelay(s,name,o={}){const g=new THREE.Group();const off=o.off||[0,0,0];g.position.set(s.x+off[0],s.h,s.z+off[2]);world.add(g);g.rotation.y=Math.atan2(-s.x,-s.z)+Math.PI;
- let dish=null;if(!o.off){const tw=new THREE.Group();tw.position.set(3,0,2);g.add(tw);kitMesh(towerGeo(),CONM,tw);
+ let dish=null;if(!o.off&&!o.bare){const tw=new THREE.Group();tw.position.set(3,0,2);g.add(tw);kitMesh(towerGeo(),CONM,tw);
   dish=new THREE.Group();dish.position.set(3,3.6,2);g.add(dish);kitMesh(yokeGeo(),CONM,dish);const tilt=new THREE.Group();tilt.position.y=.6;tilt.rotation.x=-1.0;dish.add(tilt);kitMesh(dishGeo(),CONM,tilt);const al=halo(0xff3020,.9,.9);al.position.y=1.38;tilt.add(al)}
  const con=makeConsole(g,name);
  const r={name,g,con,s,pos:g.position.clone(),done:false,active:false,prog:0,wave:0,mk:makeMarker(name,'#ffb39f'),dish:dish||new THREE.Object3D(),dur:o.dur||20};
@@ -1178,12 +1189,13 @@ function addPickup(type,pos,data,id){if(id&&M.gone?.has(id))return null;const g=
  const pk={id:id||('w'+(PID++)),type,g,data,t:rnd(0,9)};M.pickups.push(pk);return pk}
 
 // ================= OBJECTIVES / PICKUPS =================
-function objDone(o){if(o.kind==='relay')return o.ref.done;if(o.kind==='pad')return M.phase==='done';if(o.kind==='poi')return o.poi.found;return o.done}
-function updObjectives(dt){const hp=head().clone(),TG=targets().filter(t=>!t.dec),host=NET.role!=='client';
+function objDone(o){if(o.isDone)return o.isDone();if(o.kind==='relay')return o.ref.done;if(o.kind==='pad')return M.phase==='done';if(o.kind==='poi')return o.poi.found;return o.done}
+function updObjectives(dt){const hp=head().clone(),TG=targets().filter(t=>!t.dec&&!t.ob),host=NET.role!=='client';
  if(host)for(const r of M.relays){if(r.active&&!r.done){const near=TG.some(t=>!t.dead&&Math.hypot(t.p.x-r.pos.x,t.p.z-r.pos.z)<15);if(near)r.prog+=dt/r.dur;r.dish.rotation.y+=dt*(near?.9:.15);
    if(Math.random()<dt*2)setCon(r.con,{line:near?'Uplinking…':'Signal holding, get closer',prog:r.prog,sub:'Stay within 15 m',col:near?'#9fe0ff':'#ffb39f'});
    if(r.prog>=1){r.done=true;r.active=false;r.con.userData.lamp.material.color.set(0x6dff9a);setCon(r.con,{line:'Upload complete',prog:1,sub:'Objective done',col:'#9ff0b0'});play('ok',r.pos,1.2);
     if(!M.relays.every(x=>x.done))sayAll(`${r.name} online. One left.`)}}}
+ codeTick(dt);M.hot=false;MISX[M.mis.type]?.upd?.(dt,host,TG);
  // structures and bosses: done once their enemy is gone (host), synced to clients by snapshot
  if(host)for(const o of M.objs)if(o.eid!=null&&!o.done&&!M.emap.has(o.eid)){o.done=true;if(o.side){M.found.side++;sayAll(`${o.name.replace('Optional: ','')} destroyed. Bonus medals on extraction.`)}else sayAll(o.kind==='boss'?`${o.name} is down!`:`${o.name} destroyed.`)}
  for(const o of M.objs)if(o.kind==='boss'&&!o.done){const b=host?M.emap.get(o.eid):M.enemies.find(e=>e.T.boss);if(b)o.pos.set(b.pos.x,b.pos.y,b.pos.z)}
@@ -1206,6 +1218,220 @@ function collect(pk){play('pick',null,.8);buzz('both',.3,40);const t=pk.type;
  if(t==='sw'){const id=pk.data?.w;const w=SUPW[id];if(!w)return;P.sup={id,ammo:w.mag,mags:w.mags};P.slot='s';P.charge=0;refreshLoadout();toast(`${w.name} equipped. ${XR?'B switches':'Press 1 or 2 to switch'} weapons.`);return}
  if(t!=='supply'){if(NET.role!=='client')squadPick(t,pk.data);toast({c:'Common sample. Extract to keep it.',r:'Rare sample. Extract to keep it.',req:'Requisition cache: +20 on extraction.',medal:'Medal found.',bundle:'Recovered the dropped samples.'}[t])}
  else{const w=WEAPONS[S.weapon]||WEAPONS.ar;P.mags=w.mags;P.ammo=w.mag;if(P.sup){const s=SUPW[P.sup.id];P.sup.mags=s.mags;P.sup.ammo=s.mag}P.gren=4;P.stims=Math.min(S.gear==='medkit'?6:4,P.stims+2);if(S.mods.rack)P.hp=P.max;gunAmmoP.redraw();toast('Resupplied: ammo and grenades full, +2 stims.')}}
+
+// ================= EXTRA MISSION TYPES =================
+// Each entry: plan(site,base,R,raw) returns the main sites (pure, also used by the landing-zone preview),
+// build(pl,OBJ,F,D) creates the objects, upd(dt,host,TG) runs every frame, snap()/apply(d) sync co-op state.
+const myKey=()=>NET.myId||'me';
+function jammedAt(p){const x=M?.mx;return!!(M&&M.mis.type==='jammer'&&x&&x.st<2&&Math.hypot(p.x-x.pos.x,p.z-x.pos.z)<JAMR)}
+const JAMR=55;
+function jamBeacon(b){b.done=true;b.until=1.5;b.landed=true;if(b.own){CD[b.u.id]=Math.min(CD[b.u.id]||0,4);if(b.u.uses)M.used[b.u.id]=Math.max(0,(M.used[b.u.id]||1)-1);toast('Uplink jammed. Take down the jammer tower first.');buzz('both',.5,200)}
+ play('err',b.g.position,1);burst(b.g.position.clone().setY(b.g.position.y+.4),18,0xff3020,4,.5)}
+// arrow glyph for code panels
+function arrowG(g,x,y,s,d,col){g.save();g.translate(x,y);g.rotate({U:0,R:PI/2,D:PI,L:-PI/2}[d]);g.fillStyle=col;g.beginPath();g.moveTo(0,-s);g.lineTo(s*.85,s*.1);g.lineTo(s*.32,s*.1);g.lineTo(s*.32,s);g.lineTo(-s*.32,s);g.lineTo(-s*.32,s*.1);g.lineTo(-s*.85,s*.1);g.closePath();g.fill();g.restore()}
+// ---- code console: enter a directional sequence (laser, poke, or E/arrow keys on desktop) ----
+function makeCodeCon(s,name,o={}){const g=new THREE.Group();const x=s.x+(o.off?.[0]||0),z=s.z+(o.off?.[1]||0);g.position.set(x,Hf(x,z),z);world.add(g);
+ g.rotation.y=o.rot??Math.atan2(s.x-x,s.z-z)+PI;const con=makeConsole(g,name);con.userData.scr.mesh.visible=false;
+ const r=mulberry((M.seed^strHash(name))>>>0),code=[];for(let i=0;i<(o.len||6);i++)code.push('UDLR'[r()*4|0]);
+ const c={name,g,con,code,idx:0,done:false,lock:o.locked,lockMsg:o.lockMsg||'Locked',onDone:o.onDone,pos:g.position.clone(),err:0};
+ const tap=d=>{if(c.done)return;if(c.lock?.()){play('err',c.pos);toast(c.lockMsg);return}netUse(c.name+d)};
+ const cp=new Panel(.92,.64,620,(gg,p)=>{gg.fillStyle='#0b1012';gg.fillRect(0,0,p.W,p.H);gg.strokeStyle=c.done?'#6dff9a':c.err>0?'#ff4a2a':'#ffb347';gg.lineWidth=5;gg.strokeRect(3,3,p.W-6,p.H-6);
+  p.t(gg,name,22,48,34,'#fff',700);const lk=c.lock?.();p.t(gg,c.done?(o.doneMsg||'Sequence accepted'):lk?c.lockMsg:c.err>0?'Wrong input, sequence reset':'Enter the sequence',22,88,24,c.done?'#9ff0b0':lk||c.err>0?'#ffb39f':'#9fe0ff',600);
+  const n=code.length,bw=Math.min(62,(p.W-44)/n-6);code.forEach((d,i)=>{const bx=22+i*(bw+6),ok=i<c.idx||c.done,cur=i===c.idx&&!c.done&&!lk;gg.fillStyle=ok?'rgba(109,255,154,.25)':cur?'rgba(255,179,71,.3)':'rgba(255,255,255,.07)';rr(gg,bx,108,bw,bw,8);gg.fill();
+   arrowG(gg,bx+bw/2,108+bw/2,bw*.32,d,ok?'#6dff9a':lk?'#5a6064':cur?'#ffd27a':'#e6e0d4')});
+  const by=196,bh=p.H-by-16,w4=(p.W-44-30)/4;['L','U','D','R'].forEach((d,i)=>{const bx=22+i*(w4+10);p.btn(gg,bx,by,w4,bh,'',()=>tap(d),{dis:c.done||!!lk});arrowG(gg,bx+w4/2,by+bh/2,Math.min(w4,bh)*.3,d,c.done||lk?'#6a7074':'#fff')})},false);
+ cp.mesh.position.set(0,1.42,-.05);cp.mesh.rotation.x=-.5;g.add(cp.mesh);cp.redraw();c.cp=cp;
+ addPanelInter(cp,'planet','Enter '+name+' code');addInter(con.userData.btn,'planet',()=>{const d=c.code[c.idx];if(!XR&&d)toast('Use the arrow keys (or click the arrows on the screen) to enter the code.')},{label:name+' keypad'});
+ for(const d of'UDLR')M.uses[name+d]=()=>codePress(c,d);
+ addOb(x,z,.8);M.codes.push(c);return c}
+function codePress(c,d){if(c.done||c.lock?.())return;if(c.code[c.idx]===d){c.idx++;c.err=0;play('beep',c.pos,1,1+c.idx*.07);if(c.idx>=c.code.length){c.done=true;c.con.userData.lamp.material.color.set(0x6dff9a);play('ok',c.pos,1.2);c.onDone?.()}}
+ else{c.idx=0;c.err=1.5;play('err',c.pos)}c.cp.redraw()}
+addEventListener('keydown',e=>{if(mode!=='planet'||!M||XR||K.KeyQ||uplOpen)return;const d={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R'}[e.code];if(!d)return;const h=head();
+ const c=M.codes.find(c=>!c.done&&Math.hypot(c.pos.x-h.x,c.pos.z-h.z)<4);if(!c)return;if(c.lock?.()){play('err',c.pos);toast(c.lockMsg);return}netUse(c.name+d)});
+function codeTick(dt){for(const c of M.codes)if(c.err>0){c.err-=dt;if(c.err<=0)c.cp.redraw()}}
+// ---- small builders ----
+const MXM={dk:keepM(mStd(0x3a3f3c,{metalness:.6,roughness:.45})),cn:keepM(mStd(0x8a8a84,{roughness:.9,metalness:.05})),y:CONM.y,hz:keepM(mStd(0x1c1c1c,{roughness:.6})),w:keepM(mStd(0xd8d4c8,{metalness:.3,roughness:.4})),
+ r:keepM(mGlow(0xff3020)),c:keepM(mGlow(0x6ae8ff)),g:keepM(mGlow(0x6dff9a)),o:keepM(mStd(0xe07020,{roughness:.6})),fl:keepM(mGlow(0xffb050))};
+function lattice(k,mat,h,w0,w1,rings){const rr=y=>w0+(w1-w0)*y/h;const C=[[-1,-1],[1,-1],[1,1],[-1,1]];for(const[x,z]of C)k.seg(mat,V(x*rr(0),0,z*rr(0)),V(x*rr(h),h,z*rr(h)),.09,.07,6);
+ for(let f=0;f<4;f++){const P=C[f],Q=C[(f+1)%4];for(let i=0;i<rings;i++){const y1=i*h/rings,y2=y1+h/rings,a=rr(y1),b=rr(y2);k.seg(mat,V(P[0]*a,y1,P[1]*a),V(Q[0]*b,y2,Q[1]*b),.035,.035,4);k.seg(mat,V(Q[0]*a,y1,Q[1]*a),V(P[0]*b,y2,P[1]*b),.035,.035,4)}}}
+function flatRing(r0,r1,mat){const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,48).rotateX(-PI/2),mat);m.userData.noSh=true;return m}
+
+const MISX={
+ // ---------- 1. Silo launch: prime the fuel pump, enter the launch code, watch it go ----------
+ silo:{plan:(site,b)=>[site(b,55,100,11,'silo'),site(b+.8,40,100,7,'pump')],
+  build(pl,OBJ,F,D){const s=pl.main[0],sp=pl.main[1];const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);
+   kitMesh(kitG('silo',k=>{k.add('cn',CYG(6.2,6.8,.5,32),0,.1,0);k.add('y',TOG(5.6,.12,6,48).rotateX(PI/2),0,.38,0);k.add('hz',CYG(5.2,5.2,.06,32),0,.36,0);
+    for(let i=0;i<8;i++){const a=i/8*TAU;k.add('dk',RB(.6,1.2,.6,.06),Math.cos(a)*6.4,.6,Math.sin(a)*6.4,0,-a,0)}
+    k.add('dk',RB(1.6,.6,1.6,.08),-7.5,.3,0)}),MXM,g);
+   const tw=new THREE.Group();tw.position.set(-7.5,.6,0);g.add(tw);kitMesh(kitG('gantry',k=>lattice(k,'dk',12,.8,.5,6)),MXM,tw);
+   const doors=[-1,1].map(sx=>{const d=box(5.2,.3,10.4,MXM.dk,sx*2.6,.5,0,g);box(4.6,.03,.3,MXM.y,0,.16,0,d);d.userData.x0=sx*2.6;return d});
+   const mis=new THREE.Group();mis.position.set(0,-11,0);g.add(mis);
+   kitMesh(kitG('sunspear',k=>{k.add('w',CYG(.75,.75,9,24),0,4.5,0);k.add('w',new THREE.ConeGeometry(.75,2.4,24),0,10.2,0);k.add('r',CYG(.77,.77,.4,24),0,7.4,0);k.add('dk',CYG(.8,.9,.8,24),0,.4,0);
+    for(let i=0;i<4;i++){const a=i/4*TAU;k.add('dk',RB(.08,1.8,1.1,.03),Math.cos(a)*.95,1.2,Math.sin(a)*.95,0,-a,0)}}),MXM,mis);
+   const flame=new THREE.Mesh(new THREE.ConeGeometry(.65,4,16,1,true).translate(0,-2,0).rotateX(PI),new THREE.MeshBasicMaterial({color:0xffc070,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));flame.visible=false;mis.add(flame);
+   const fh=halo(0xffa040,4,.9);fh.visible=false;mis.add(fh);
+   addOb(s.x,s.z,6.4);addOb(s.x-7.5,s.z,1.2);
+   const pump=makeRelay(sp,'Fuel pump',{dur:22+D.d*1.5,bare:true});M.relays.push(pump);pump.mk.show=false;
+   const pg=new THREE.Group();pg.position.copy(pump.g.position);pg.rotation.y=pump.g.rotation.y;world.add(pg);
+   kitMesh(kitG('pump',k=>{for(const z of[-1.3,1.3]){k.add('w',CYG(1,1,4.6,20).rotateZ(PI/2),3.2,1.25,z);k.add('y',CYG(1.02,1.02,.12,20).rotateZ(PI/2),3.2,1.25,z);for(const x of[1.6,4.8])k.add('dk',RB(.3,.9,1.8,.04),x,.45,z)}
+    k.seg('dk',V(1,1.3,0),V(-.2,.9,0),.12,.12,8);k.add('dk',RB(.9,1.6,.9,.06),.6,.8,0)}),MXM,pg);addOb(pg.position.x,pg.position.z,2.4);
+   OBJ({kind:'relay',name:'Fuel pump',pos:pump.pos,main:1,ref:pump,text:()=>pump.active?'Hold the fuel pump area while it primes':'Prime the fuel pump (press its console)'});
+   M.mx={st:0,t:0,doors,mis,flame,fh,g,pump};
+   const c=makeCodeCon(s,'Launch control',{off:[0,9.5],len:5+Math.ceil(D.d/2),locked:()=>!pump.done,lockMsg:'Prime the fuel pump first',doneMsg:'Launch sequence running',onDone:()=>{M.mx.st=1;M.mx.t=0;sayAll('Launch code accepted. Sunspear away in eight seconds. Clear the silo!')}});
+   OBJ({kind:'code',name:'Launch control',pos:c.pos,main:1,locked:()=>!pump.done,isDone:()=>M.mx.st>=2,text:()=>M.mx.st?'Sunspear launching. Clear the silo!':'Enter the launch code at Launch control'})},
+  upd(dt,host){const x=M.mx;if(!x.st)return;x.t+=dt;const t=x.t;
+   x.doors.forEach(d=>{d.position.x=d.userData.x0+Math.sign(d.userData.x0)*clamp(t/2.5,0,1)*5.2});
+   if(t<5)x.mis.position.y=lerp(-11,-.2,smooth(clamp((t-1)/4,0,1)));
+   if(t>5){x.flame.visible=x.fh.visible=true;x.flame.scale.set(1,1+Math.random()*.5+(t>7?1:0),1);if(Math.random()<dt*30)smoke(x.g.position.clone().add(V(rnd(-3,3),.6,rnd(-3,3))),2,0xb0a89a,2.4,3,3,1.2)}
+   if(t>5&&t<5.1)play('engine',x.g.position,1.4,.6);
+   if(t>7){const k=t-7;x.mis.position.y=-.2+k*k*4;if(Math.random()<dt*20)smoke(x.mis.getWorldPosition(V()),1,0xd0c8bc,1.6,.4,4,.1)}
+   if(t>7&&t<7.1){play('boom',x.g.position,1.6,.5);buzz('both',.8,400)}
+   if(x.mis.position.y>260&&x.mis.visible){x.mis.visible=false;const p=x.g.position.clone().add(V(0,240,0));explode(p,30,0,0xfff0c0,false,'vis');play('boom',null,1.2,.4)}
+   if(host&&x.st===1&&t>13){x.st=2;sayAll('Direct hit on the orbital nest. Silo objective complete.')}
+   if(!host&&x.st===2&&t<12)x.t=12},
+  snap:()=>[M.mx.st],apply(d){if(d[0]&&!M.mx.st){M.mx.st=1;M.mx.t=0}if(d[0]===2&&M.mx.st===1)M.mx.st=2}},
+
+ // ---------- 2. Jammer tower: blocks uplinks around it until overloaded ----------
+ jammer:{plan:(site,b)=>[site(b,55,105,10,'jammer')],
+  build(pl,OBJ,F,D){const s=pl.main[0];const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);
+   kitMesh(kitG('jammer',k=>{k.add('cn',RB(6,.6,6,.1),0,.3,0);k.add('y',RB(6.04,.08,6.04,.02),0,.62,0);k.add('dk',RB(3.2,2.2,3.2,.12),0,1.6,0);lattice(k,'dk',16,1.4,.5,8);
+    k.add('dk',CYG(.7,.9,.8,16),0,16.4,0);k.add('r',SPG(.6,16,12),0,17.4,0);for(let i=0;i<3;i++)k.add('dk',CYG(.04,.04,3,6),Math.cos(i*2.1)*.4,18.5,Math.sin(i*2.1)*.4)}),MXM,g);
+   const rings=[0,1].map(i=>{const r=new THREE.Mesh(new THREE.TorusGeometry(1.4+i*.5,.06,6,40),MXM.r);r.position.y=14+i*1.6;r.rotation.x=PI/2;g.add(r);return r});
+   const ping=new THREE.Mesh(new THREE.TorusGeometry(1,.06,4,96),new THREE.MeshBasicMaterial({color:0xff3020,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));ping.rotation.x=PI/2;ping.position.y=3;g.add(ping);
+   const top=halo(0xff3020,3,.9);top.position.y=17.4;g.add(top);addOb(s.x,s.z,3.4);
+   M.mx={st:0,t:0,g,rings,ping,top,pos:V(s.x,s.h,s.z)};
+   const c=makeCodeCon(s,'Override panel',{off:[0,5.6],len:6+Math.ceil(D.d/2),doneMsg:'Overload in progress. Get clear!',onDone:()=>{M.mx.st=1;M.mx.t=0;sayAll('Overload started. The tower blows in eight seconds!')}});
+   OBJ({kind:'jam',name:'Jammer tower',pos:c.pos,main:1,isDone:()=>M.mx.st>=2,text:()=>M.mx.st?'Overload running. Get clear!':`Enter the override code at the jammer (uplinks blocked within ${JAMR} m)`});
+   if(NET.role!=='client')for(let k=0;k<D.patrol+2;k++)M.extraSpawn.push(V(s.x+rnd(-14,14),0,s.z+rnd(-14,14)))},
+  upd(dt,host){const x=M.mx;x.t+=dt;if(x.st<2){x.rings.forEach((r,i)=>r.rotation.z+=dt*(i?-2:1.4));const q=(x.t*.45)%1;x.ping.scale.setScalar(1+q*JAMR);x.ping.material.opacity=(1-q)*(1-q)*.3;x.top.material.opacity=.5+.5*Math.sin(x.t*8)}
+   if(x.st===1){if(Math.random()<dt*10)burst(x.g.position.clone().setY(x.g.position.y+rnd(4,16)),6,0xff8040,5,.4);if(host&&x.t>8){x.st=2}}
+   if(x.st===2&&!x.blown){x.blown=true;x.ping.visible=false;x.t=0;for(let i=0;i<4;i++)setTimeout(()=>{if(M&&!M.ended)explode(x.g.position.clone().setY(x.g.position.y+3+i*4),6,0,0xff7030,false,'vis')},i*250);if(host)sayAll('Jammer destroyed. Uplinks are back online.')}
+   if(x.blown&&x.t<3)x.g.rotation.z=-smooth(clamp(x.t/3,0,1))*1.3},
+  snap:()=>[M.mx.st],apply(d){if(d[0]>M.mx.st){M.mx.st=d[0];if(d[0]===1)M.mx.t=0}}},
+
+ // ---------- 3. Core drill: start it and keep it alive until the core comes up ----------
+ drill:{plan:(site,b)=>[site(b,50,100,10,'drill')],
+  build(pl,OBJ,F,D){const s=pl.main[0];const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);
+   kitMesh(kitG('drill',k=>{k.add('cn',RB(7,.5,7,.1),0,.25,0);k.add('y',RB(7.04,.06,7.04,.02),0,.52,0);for(const[x,z]of[[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]])k.add('dk',RB(.8,.8,.8,.08),x,.9,z);
+    lattice(k,'dk',11,2.6,.7,5);k.add('dk',RB(2,1.2,2,.1),0,11.2,0);for(const z of[-1,1])k.add('w',CYG(.7,.7,2.4,16).rotateZ(PI/2),-3.9,1.3,z*1.3);k.add('dk',RB(1.6,2,1.4,.08),3.9,1.5,0)}),MXM,g);
+   const bit=new THREE.Group();bit.position.y=.5;g.add(bit);kitMesh(kitG('bit',k=>{k.add('w',CYG(.32,.32,10,12),0,5.2,0);for(let i=0;i<6;i++)k.add('y',TOG(.36,.05,4,12).rotateX(PI/2),0,1+i*1.6,0);k.add('dk',new THREE.ConeGeometry(.5,1,10).rotateX(PI),0,.1,0)}),MXM,bit);
+   const lamp=halo(0xffb347,1.6,.9);lamp.position.y=12;g.add(lamp);addOb(s.x,s.z,3.6);
+   const con=makeConsole(g,'Drill control');con.position.set(0,0,5);
+   const dur=60+D.d*5,maxHp=420+D.d*30;const x=M.mx={st:0,prog:0,hp:maxHp,maxHp,dur,g,bit,lamp,con,t:0};
+   const o=OBJ({kind:'drill',name:'Core drill',pos:V(s.x,s.h,s.z),main:1,isDone:()=>M.mx.st===3,text:()=>{const x=M.mx;return x.st===0?'Start the core drill':x.st===2?'Drill stalled! Restart it at the console':`Defend the drill · ${Math.floor(x.prog*100)}% · rig ${Math.max(0,Math.round(x.hp/x.maxHp*100))}%`}});
+   const tg={pid:null,ob:o,p:V(s.x,s.h+1.4,s.z),dead:true,r:2.2};o.hurt=d=>{if(x.st!==1)return;x.hp-=d*.6;x.hitT=.15};M.otg.push(tg);x.tg=tg;
+   const use=()=>{if(x.st===1||x.st===3)return;x.st=1;if(x.hp<=0)x.hp=x.maxHp*.6;play('ok',o.pos);M.spawnT=5;sayAll(x.prog>0?'Drill restarted. Keep it running.':'Drill started. It is loud: hostiles incoming!')};
+   M.uses['Drill control']=use;const u2=()=>netUse('Drill control');addInter(con.userData.btn,'planet',u2,{poke:true,label:'Start the drill'});addInter(con.userData.scr.mesh,'planet',u2,{label:'Start the drill'});
+   drillCon()},
+  upd(dt,host){const x=M.mx;x.t+=dt;x.tg.dead=x.st!==1;if(x.st===1){M.hot=true;x.bit.rotation.y+=dt*8;x.bit.position.y=.5-x.prog*4;if(Math.random()<dt*8)smoke(x.g.position.clone().add(V(rnd(-1,1),.6,rnd(-1,1))),1,0x8a7a6a,1.4,1.4,2,.5);
+    x.lamp.material.opacity=.5+.5*Math.sin(x.t*9);if(host){x.prog+=dt/x.dur;if(x.hp<=0){x.st=2;sayAll('The drill has stalled! Restart it at the console.');play('err',x.g.position,1.3)}else if(x.prog>=1){x.prog=1;x.st=3;sayAll('Core sample is up. Drill objective complete.');play('ok',x.g.position,1.3)}}}
+   if(x.hitT>0){x.hitT-=dt;if(Math.random()<.4)burst(x.tg.p.clone().add(V(rnd(-1.5,1.5),rnd(-1,2),rnd(-1.5,1.5))),5,0xffc060,4,.3)}
+   if(Math.random()<dt*3)drillCon();
+   const o=M.objs.find(q=>q.kind==='drill');if(o)o.name=x.st===1?`Core drill ${Math.floor(x.prog*100)}%`:x.st===2?'Drill stalled: restart':x.st===3?'Core drill':'Core drill: start'},
+  snap:()=>{const x=M.mx;return[x.st,Math.round(x.prog*1000),Math.round(x.hp)]},apply(d){const x=M.mx;x.st=d[0];x.prog=d[1]/1000;x.hp=d[2]}},
+
+ // ---------- 4. Escort: open the shelter and lead survivors to the lifter ----------
+ escort:{plan:(site,b)=>[site(b,40,85,9,'shelter'),site(b+.9,45,110,9,'lifter')],
+  build(pl,OBJ,F,D){const s=pl.main[0],l=pl.main[1];const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);g.rotation.y=Math.atan2(l.x-s.x,l.z-s.z);
+   kitMesh(kitG('shelter',k=>{k.add('cn',RB(8,3.4,6,.3,2),0,1.2,-1);k.add('cn',RB(9,.5,7,.2),0,3,-1);k.add('y',RB(3.2,.2,.2,.02),0,3.1,2.06);for(const x of[-1.9,1.9])k.add('dk',RB(.4,3,.5,.05),x,1.5,2.05);k.add('dk',RB(3.4,.4,.5,.05),0,3,2.05)}),MXM,g);
+   const door=box(3.4,2.9,.3,MXM.dk,0,1.45,2,g);box(3.0,.25,.32,MXM.y,0,1.0,0,door);box(3.0,.25,.32,MXM.y,0,.3,0,door).position.y=-.4;
+   const lamp=halo(0xff3020,1,.9);lamp.position.set(0,3.4,2.2);g.add(lamp);addOb(s.x,s.z,4.5);
+   const con=makeConsole(g,'Shelter doors');con.position.set(3.6,0,3);con.rotation.y=-.5;
+   const lg=new THREE.Group();lg.position.set(l.x,l.h,l.z);world.add(lg);kitMesh(kitG('lifter',k=>{k.add('cn',CYG(5.5,5.8,.3,24),0,.15,0);k.add('y',TOG(5.2,.1,6,40).rotateX(PI/2),0,.32,0);
+    k.add('w',RB(3,2.2,6.5,.5,3),0,2.4,0);k.add('dk',RB(2.6,.9,2,.3),0,2.9,3.6);for(const sx of[-1,1]){k.add('dk',CYG(.6,.7,2.6,16).rotateX(PI/2),sx*2.4,2.6,-.5);k.add('dk',RB(1.8,.2,.8,.06),sx*1.2,2.6,-.5);for(const z of[-2,2])k.add('dk',RB(.15,1.3,.15,.03),sx*1,.8,z)}
+    k.add('dk',RB(2,.12,3,.04),0,.75,-4.2,.35,0,0)}),MXM,lg);const bl=halo(0x6dff9a,2,.9);bl.position.y=4.6;lg.add(bl);addOb(l.x,l.z,3.4);
+   const need=3+Math.ceil(D.d/2);M.mx={open:0,saved:0,need,sv:[],nid:0,spT:0,door,lamp,con,lift:V(l.x,l.h,l.z),shel:V(s.x,s.h,s.z),exit:V(s.x,s.h,s.z).add(V(Math.sin(g.rotation.y)*4,0,Math.cos(g.rotation.y)*4)),bl,down:0};
+   const o=OBJ({kind:'esc',name:'Shelter doors',pos:con.getWorldPosition(V()),main:1,isDone:()=>M.mx.saved>=M.mx.need,text:()=>M.mx.open?`Lead survivors to the lifter · ${M.mx.saved}/${M.mx.need}`:'Open the shelter doors'});
+   const use=()=>{const x=M.mx;if(x.open)return;x.open=1;x.spT=1;play('ok',x.shel,1.2);M.spawnT=6;sayAll(`Shelter open. Lead at least ${x.need} survivors to the lifter. They only move while a Warden is close.`)};
+   M.uses['Shelter doors']=use;const u2=()=>netUse('Shelter doors');addInter(con.userData.btn,'planet',u2,{poke:true,label:'Open the shelter'});addInter(con.userData.scr.mesh,'planet',u2,{label:'Open the shelter'});
+   setCon(con,{line:'Sealed',sub:'Press to open the doors',col:'#ffb39f'})},
+  upd(dt,host,TG){const x=M.mx;const o=M.objs.find(q=>q.kind==='esc');
+   if(x.open){x.door.position.y=Math.min(4.4,x.door.position.y+dt*1.5);x.lamp.material.color.set(0x6dff9a);if(o.name!=='Survivors to lifter'){o.name='Survivors to lifter';o.pos.copy(x.lift);setCon(x.con,{line:'Open',sub:'Survivors evacuating',col:'#9ff0b0'})}M.hot=x.saved<x.need}
+   if(host&&x.open&&x.saved<x.need){x.spT-=dt;const live=x.sv.filter(v=>v.st===0).length;if(x.spT<=0&&live<4&&x.saved+live<x.need+2){x.spT=3.5;addSurv(x.nid++,x.exit.x+rnd(-1,1),x.exit.z+rnd(-1,1))}}
+   for(const v of[...x.sv]){v.t+=dt;if(v.st===0){let mv=0;if(host){const esc=TG.some(t=>!t.dead&&Math.hypot(t.p.x-v.p.x,t.p.z-v.p.z)<18);const dx=x.lift.x-v.p.x,dz=x.lift.z-v.p.z,d=Math.hypot(dx,dz);
+       if(d<3.2){v.st=1;x.saved++;sayAll(`Survivor aboard: ${x.saved} of ${x.need}.`);play('ok',x.lift,.8)}else if(esc){const sp=2.3*dt;v.p.x+=dx/d*sp;v.p.z+=dz/d*sp;mv=1;v.yaw=Math.atan2(dx,dz)}
+       for(const w of x.sv)if(w!==v&&w.st===0){const ax=v.p.x-w.p.x,az=v.p.z-w.p.z,dd=Math.hypot(ax,az);if(dd<.8&&dd>1e-3){v.p.x+=ax/dd*(.8-dd)*.5;v.p.z+=az/dd*(.8-dd)*.5}}}
+      else{const dx=v.p.x-v.g.position.x,dz=v.p.z-v.g.position.z;mv=Math.hypot(dx,dz)>.02?1:0;if(mv)v.yaw=Math.atan2(dx,dz)}
+      v.g.position.lerp(tv1.set(v.p.x,Hf(v.p.x,v.p.z),v.p.z),host?1:clamp(dt*8,0,1));v.g.rotation.y=lerpAng(v.g.rotation.y,v.yaw||0,dt*6);v.tg.p.set(v.g.position.x,v.g.position.y+1.5,v.g.position.z);
+      v.wph+=dt*(mv?7:0);const A=v.g.userData.rig,a=mv?.5:0,sn=Math.sin(v.wph),cs=Math.cos(v.wph);A.hipL.rotation.x=-sn*a;A.hipR.rotation.x=sn*a;A.kneeL.rotation.x=Math.max(0,cs)*a*1.5;A.kneeR.rotation.x=Math.max(0,-cs)*a*1.5;
+      v.cower=lerp(v.cower||0,mv?0:1,dt*3);v.g.scale.y=1-v.cower*.18}
+     else if(v.st===1){v.dt=(v.dt||0)+dt;v.g.position.y+=dt*1.5;v.g.scale.setScalar(Math.max(.01,1-v.dt));if(v.dt>1){remSurv(v)}}
+     else{v.dt=(v.dt||0)+dt;v.g.rotation.x=Math.min(PI/2,v.g.rotation.x+dt*4);if(v.dt>6)remSurv(v)}}
+   x.bl.material.opacity=.5+.5*Math.sin(M.t*5)},
+  snap:()=>{const x=M.mx;return[x.open,x.saved,x.sv.map(v=>[v.id,Math.round(v.p.x*10),Math.round(v.p.z*10),v.st])]},
+  apply(d){const x=M.mx;x.open=d[0];x.saved=d[1];const seen=new Set();for(const[id,px,pz,st]of d[2]){seen.add(id);let v=x.sv.find(q=>q.id===id);if(!v)v=addSurv(id,px/10,pz/10);v.p.x=px/10;v.p.z=pz/10;if(st!==v.st){if(st===2)survDie(v,true);else v.st=st}}
+   for(const v of[...x.sv])if(!seen.has(v.id)&&v.st===0)remSurv(v)}},
+
+ // ---------- 5. Cargo: carry power cells from the crash to the battery bank ----------
+ cargo:{plan:(site,b)=>[site(b,40,80,9,'depot'),site(b+1.1,50,110,8,'bank')],
+  build(pl,OBJ,F,D){const s=pl.main[0],bk=pl.main[1];makeWreck(s);
+   const bg=new THREE.Group();bg.position.set(bk.x,bk.h,bk.z);world.add(bg);bg.rotation.y=Math.atan2(s.x-bk.x,s.z-bk.z);
+   kitMesh(kitG('bank',k=>{k.add('cn',RB(7,.4,3.2,.1),0,.2,0);k.add('dk',RB(6.4,2.6,1.6,.15,2),0,1.7,-.6);k.add('y',RB(6.44,.1,1.64,.02),0,3,-.6);for(let i=0;i<3;i++){k.add('hz',CYG(.42,.42,.5,16),(i-1)*2,1.2,.3);k.add('dk',RB(1.2,.25,1.2,.06),(i-1)*2,.5,.4)}
+    for(const x of[-3.6,3.6])k.add('dk',CYG(.08,.08,4.2,6),x,2.1,-1.2)}),MXM,bg);addOb(bk.x,bk.z,3.2);
+   const sockets=[0,1,2].map(i=>{const l=halo(0xff3020,.9,.9);l.position.set((i-1)*2,2.2,.3);bg.add(l);return l});
+   const n=3,cells=[];for(let i=0;i<n;i++){const a=i/n*TAU+.4,p=V(s.x+Math.cos(a)*4.6,0,s.z+Math.sin(a)*4.6);const cg=new THREE.Group();world.add(cg);
+    kitMesh(kitG('pcell',k=>{k.add('dk',CYG(.2,.2,.08,14),0,.04,0);k.add('c',CYG(.16,.16,.62,14),0,.39,0);k.add('dk',CYG(.2,.2,.08,14),0,.74,0);for(let j=0;j<3;j++){const a2=j/3*TAU;k.add('dk',RB(.05,.66,.05,.01),Math.cos(a2)*.19,.39,Math.sin(a2)*.19)}}),MXM,cg);
+    const h=halo(0x6ae8ff,1.1,.8);h.position.y=.4;cg.add(h);cells.push({i,st:0,p,by:null,g:cg})}
+   M.mx={cells,sockets,bank:V(bk.x,bk.h,bk.z),depot:V(s.x,s.h,s.z),del:0,n};
+   OBJ({kind:'cargo',name:'Power cells',pos:V(s.x,s.h,s.z),main:1,isDone:()=>M.mx.del>=M.mx.n,text:()=>`${P.cargo?'Carry the cell to the battery bank':'Pick up a power cell at the crash site'} · ${M.mx.del}/${M.mx.n}`})},
+  upd(dt,host,TG){const x=M.mx;
+   if(host){for(const t of TG){const key=t.pid||myKey();const mine=x.cells.find(c=>c.st===1&&c.by===key);
+     if(mine){if(t.dead||t.r){mine.st=0;mine.by=null;mine.p.set(t.p.x,0,t.p.z);sayAll('Power cell dropped!')}else if(Math.hypot(t.p.x-x.bank.x,t.p.z-x.bank.z)<5){mine.st=2;mine.by=null;x.del++;play('ok',x.bank,1.1);sayAll(x.del>=x.n?'All power cells delivered. The battery bank is live.':`Power cell ${x.del} of ${x.n} installed.`)}}
+     else if(!t.dead&&!t.r){const c=x.cells.find(c=>c.st===0&&Math.hypot(c.p.x-t.p.x,c.p.z-t.p.z)<1.6);if(c){c.st=1;c.by=key;play('pick',c.p,1);if(!t.pid)toast('Power cell picked up. You are slower while carrying it. Take it to the battery bank.')}}}}
+   const mk=myKey();P.cargo=x.cells.some(c=>c.st===1&&c.by===mk);
+   x.cells.forEach((c,i)=>{c.g.visible=c.st!==2;x.sockets[i].material.color.set(i<x.del?0x6dff9a:0xff3020);if(c.st===0){c.g.position.set(c.p.x,Hf(c.p.x,c.p.z),c.p.z);c.g.rotation.set(0,M.t,0)}
+    else if(c.st===1){if(c.by===mk){const h=head();cam.getWorldDirection(tv1);tv1.y=0;tv1.normalize();c.g.position.set(h.x+tv1.x*.22+tv1.z*.32,h.y-1.12,h.z+tv1.z*.22-tv1.x*.32);c.g.rotation.set(0,Math.atan2(tv1.x,tv1.z),.25)}
+     else{const r=NET.peers.get(c.by);const hp=r?.curH;if(hp){c.g.position.set(hp.x,hp.y-.95,hp.z);c.g.rotation.set(0,0,.4)}}}});
+   const o=M.objs.find(q=>q.kind==='cargo');if(o){if(P.cargo){o.name='Battery bank';o.pos.copy(x.bank)}else{const g=x.cells.filter(c=>c.st===0);const h=head();g.sort((a,b)=>Math.hypot(a.p.x-h.x,a.p.z-h.z)-Math.hypot(b.p.x-h.x,b.p.z-h.z));
+    if(g[0]){o.name='Power cell';o.pos.set(g[0].p.x,Hf(g[0].p.x,g[0].p.z),g[0].p.z)}else{o.name='Battery bank';o.pos.copy(x.bank)}}}},
+  snap:()=>[M.mx.del,M.mx.cells.map(c=>[c.st,Math.round(c.p.x*10),Math.round(c.p.z*10),c.by||0])],
+  apply(d){const x=M.mx;x.del=d[0];d[1].forEach((a,i)=>{const c=x.cells[i];if(!c)return;c.st=a[0];c.p.x=a[1]/10;c.p.z=a[2]/10;c.by=a[3]||null})}},
+
+ // ---------- 6. Cull: thin out the enemy numbers ----------
+ cull:{plan:(site,b)=>[site(b,50,100,12,'zone')],
+  build(pl,OBJ,F,D){const s=pl.main[0];const col=F.col;const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);
+   const gm=mStd(new THREE.Color(col).multiplyScalar(.5),{roughness:.7,emissive:new THREE.Color(col).multiplyScalar(.25)});
+   for(let i=0;i<9;i++){const a=i/9*TAU+rnd(-.2,.2),d=rnd(5,11),h=rnd(2,4.5);const m=new THREE.Mesh(new THREE.ConeGeometry(rnd(.3,.6),h,6),gm);m.position.set(Math.cos(a)*d,h/2-.2,Math.sin(a)*d);m.rotation.set(rnd(-.3,.3),0,rnd(-.3,.3));g.add(m)}
+   const rg=flatRing(10.5,11,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.35,toneMapped:false,depthWrite:false}));rg.position.y=.25;g.add(rg);
+   M.mx={k0:M.kills,need:28+D.d*7,n:0,g};OBJ({kind:'cull',name:'Hot zone',pos:V(s.x,s.h,s.z),main:1,isDone:()=>M.mx.n>=M.mx.need,text:()=>`Kill hostiles · ${M.mx.n}/${M.mx.need}`});
+   if(NET.role!=='client')for(let k=0;k<D.patrol*2+2;k++)M.extraSpawn.push(V(s.x+rnd(-12,12),0,s.z+rnd(-12,12)))},
+  upd(dt,host){const x=M.mx;if(host)x.n=Math.min(x.need,M.kills-x.k0);M.hot=x.n<x.need;const o=M.objs.find(q=>q.kind==='cull');if(o)o.name=`Hot zone · ${x.n}/${x.need}`},
+  snap:()=>[M.mx.n],apply(d){M.mx.n=d[0]}},
+
+ // ---------- 7. Lightning raid: four structures, short timer ----------
+ raid:{plan:(site,b)=>[0,1,2,3].map(i=>site(b+(i-1.5)*.42,60,110,7,'struct')),
+  build(pl,OBJ,F,D){pl.main.forEach((s,i)=>OBJ({kind:'struct',name:F.structure+' '+'ABCD'[i],pos:V(s.x,s.h,s.z),main:1,etype:F.structId}));M.limit=Math.round((15-D.d*.5)*60);M.mx={}}},
+
+ // ---------- 8. Hold the hill: raise the standard while no enemy is close ----------
+ banner:{plan:(site,b,R,raw)=>{let best=b,bh=-1e9;for(let k=0;k<12;k++){const a=b+k*TAU/12,h=raw(Math.cos(a)*75,Math.sin(a)*75);if(h>bh){bh=h;best=a}}return[site(best,60,95,8,'flag')]},
+  build(pl,OBJ,F,D){const s=pl.main[0];const g=new THREE.Group();g.position.set(s.x,s.h,s.z);world.add(g);
+   kitMesh(kitG('flagb',k=>{k.add('cn',CYG(1.6,2,.6,8),0,.3,0);k.add('y',TOG(1.62,.06,4,24).rotateX(PI/2),0,.6,0);k.add('w',CYG(.07,.09,10,10),0,5.3,0);k.add('y',SPG(.16,10,8),0,10.35,0)}),MXM,g);
+   const tex=canvasTex(256,160,(gg)=>{gg.fillStyle='#b8261a';gg.fillRect(0,0,256,160);gg.fillStyle='#efe6cf';gg.fillRect(0,0,256,14);gg.fillRect(0,146,256,14);gg.translate(128,80);
+    gg.beginPath();for(let i=0;i<10;i++){const r=i%2?22:52,a=i/10*TAU-PI/2;gg.lineTo(Math.cos(a)*r,Math.sin(a)*r)}gg.closePath();gg.fill();gg.strokeStyle='#efe6cf';gg.lineWidth=6;gg.beginPath();gg.arc(0,0,62,0,TAU);gg.stroke()});
+   const fg=new THREE.PlaneGeometry(2.6,1.6,14,1);fg.translate(1.3,-.8,0);const flag=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide,roughness:.8}));flag.position.set(.08,2.2,0);g.add(flag);
+   const zone=flatRing(9.6,10,new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,opacity:.4,toneMapped:false,depthWrite:false}));zone.position.y=.3;g.add(zone);addOb(s.x,s.z,1.6);
+   M.mx={prog:0,cont:0,in:0,dur:40+D.d*2,flag,zone,base:fg.attributes.position.array.slice(),pos:V(s.x,s.h,s.z)};
+   OBJ({kind:'flag',name:'Raise the standard',pos:V(s.x,s.h,s.z),main:1,isDone:()=>M.mx.prog>=1,text:()=>`Raise the standard: stay within 10 m, keep enemies out of 20 m · ${Math.floor(M.mx.prog*100)}%${M.mx.cont?' (contested)':''}`});
+   if(NET.role!=='client')for(let k=0;k<D.patrol+3;k++)M.extraSpawn.push(V(s.x+rnd(-10,10),0,s.z+rnd(-10,10)))},
+  upd(dt,host,TG){const x=M.mx;if(host&&x.prog<1){x.in=TG.some(t=>!t.dead&&Math.hypot(t.p.x-x.pos.x,t.p.z-x.pos.z)<10)?1:0;x.cont=M.enemies.some(e=>Math.hypot(e.pos.x-x.pos.x,e.pos.z-x.pos.z)<20)?1:0;
+     if(x.in&&!x.cont){x.prog=Math.min(1,x.prog+dt/x.dur);if(x.prog>=1){sayAll('The standard is raised. The hill is ours.');play('ok',x.pos,1.4)}}}
+   if(x.in&&x.prog<1)M.hot=true;
+   x.flag.position.y=2.2+x.prog*7.9;const a=x.flag.geometry.attributes.position;for(let i=0;i<a.count;i++){const bx=x.base[i*3];a.setZ(i,Math.sin(bx*2.2-M.t*5)*.14*bx/2.6)}a.needsUpdate=true;
+   x.zone.material.color.set(x.prog>=1?0x6dff9a:x.cont?0xff3020:0xffb347);
+   const o=M.objs.find(q=>q.kind==='flag');if(o)o.name=x.prog>=1?'Standard':`Standard ${Math.floor(x.prog*100)}%${x.cont?' · contested':''}`},
+  snap:()=>[Math.round(M.mx.prog*1000),M.mx.cont,M.mx.in],apply(d){M.mx.prog=d[0]/1000;M.mx.cont=d[1];M.mx.in=d[2]}},
+};
+function drillCon(){const x=M.mx;if(!x?.con)return;setCon(x.con,x.st===0?{line:'Idle',sub:'Press to start drilling',col:'#ffb39f'}:x.st===1?{line:`Drilling ${Math.floor(x.prog*100)}%`,prog:x.prog,sub:`Rig integrity ${Math.max(0,Math.round(x.hp/x.maxHp*100))}%`}:x.st===2?{line:'Stalled',prog:x.prog,sub:'Press to restart the drill',col:'#ff7a5a'}:{line:'Core recovered',prog:1,sub:'Objective done',col:'#9ff0b0'})}
+// survivors
+const SURVM={b:keepM(mStd(0xd86a1e,{roughness:.75,metalness:.05})),t:keepM(mStd(0xe8e2d0,{roughness:.6,metalness:.05}))};
+function addSurv(id,x,z){const X=M.mx;const g=makeBody(true,{b:SURVM.b,t:SURVM.t,s:suitMat});g.scale.setScalar(.95);g.position.set(x,Hf(x,z),z);world.add(g);g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+ const v={id,g,p:V(x,0,z),hp:55+M.diff*3,st:0,t:0,wph:rnd(0,9),yaw:0};v.tg={pid:null,ob:v,p:V(x,0,z),dead:false,r:0};v.hurt=d=>{if(v.st!==0)return;v.hp-=d;burst(v.tg.p.clone(),6,0xff4a2a,3,.3);if(v.hp<=0)survDie(v)};
+ M.otg.push(v.tg);X.sv.push(v);return v}
+function survDie(v,quiet){if(v.st===2)return;v.st=2;v.tg.dead=true;v.dt=0;if(!quiet&&NET.role!=='client'){M.mx.down++;if(M.mx.down%2===1)sayAll('Survivor down! Keep them covered.')}}
+function remSurv(v){world.remove(v.g);const X=M.mx;X.sv.splice(X.sv.indexOf(v),1);const i=M.otg.indexOf(v.tg);if(i>=0)M.otg.splice(i,1)}
+function missionSnap(){return{c:M.codes.map(c=>c.done?-1:c.idx),o:MISX[M.mis.type]?.snap?.()}}
+function missionApply(d){if(!d)return;(d.c||[]).forEach((v,i)=>{const c=M.codes[i];if(!c)return;const done=v===-1,idx=done?c.code.length:v;if(done&&!c.done){c.done=true;c.idx=c.code.length;c.con.userData.lamp.material.color.set(0x6dff9a);c.cp.redraw()}else if(!done&&idx!==c.idx){if(idx<c.idx)c.err=1.5;c.idx=idx;c.cp.redraw()}});
+ if(d.o)MISX[M.mis.type]?.apply?.(d.o)}
 
 // ---- enemies: three factions, each with its own bodies, gaits and tactics ----
 const RIM={value:new THREE.Color(.22,.26,.3)};
@@ -1700,8 +1926,8 @@ function buildInput(){const I={mx:0,my:0,turnX:0,dir:null,fire:false,fireDn:fals
 // ================= LOCOMOTION =================
 function rotateRig(a){const h1=head().clone();rig.rotation.y+=a;rig.updateMatrixWorld(true);const h2=head();rig.position.x+=h1.x-h2.x;rig.position.z+=h1.z-h2.z}
 function locomotion(I,dt){if(P.dead)return 0;if(P.mech&&mode==='planet'){mechStep(I,dt);return(I.mx||I.my)?.8:0}
- const a=ARMORS[S.armor]||ARMORS.med;let spd=4.2*a.spd*S.opt.speed*(P.boost>0?1.3:1);const moving=I.mx||I.my;let sp=false;
- if(I.sprint&&moving&&P.st>5&&mode==='planet'&&!P.dive){spd*=1.6;P.st-=22*dt;sp=true}else{P.stRegenT=(P.stRegenT||0)-dt;if(P.stRegenT<=0)P.st=Math.min(100,P.st+16*(a.stam||1)*dt)}
+ const a=ARMORS[S.armor]||ARMORS.med;let spd=4.2*a.spd*S.opt.speed*(P.boost>0?1.3:1)*(P.cargo&&mode==='planet'?.7:1);const moving=I.mx||I.my;let sp=false;
+ if(I.sprint&&moving&&!(P.cargo&&mode==='planet')&&P.st>5&&mode==='planet'&&!P.dive){spd*=1.6;P.st-=22*dt;sp=true}else{P.stRegenT=(P.stRegenT||0)-dt;if(P.stRegenT<=0)P.st=Math.min(100,P.st+16*(a.stam||1)*dt)}
  cam.getWorldDirection(tv1);tv1.y=0;tv1.normalize();tv2.set(-tv1.z,0,tv1.x);
  const mv=tv3.set(0,0,0).addScaledVector(tv1,-I.my).addScaledVector(tv2,I.mx);if(mv.lengthSq()>1)mv.normalize();
  if(P.dive){P.dive.t+=dt;const k=P.dive.t;if(k<.4)rig.position.addScaledVector(P.dive.dir,7*(1-k/.4*.6)*dt);if(!XR)cam.position.y=1.65-Math.sin(Math.min(1,k/1)*PI)*.95;if(k>1){P.dive=null;if(!XR)cam.position.y=1.65}}
@@ -1819,8 +2045,7 @@ function throwBeacon(){const h=held;held=null;const g=h.g;const wp=g.getWorldPos
  CD[h.u.id]=h.u.cd*cdMul();if(h.u.uses)M.used[h.u.id]=(M.used[h.u.id]||0)+1;chal('upl');play('click',wp,1);buzz(WH(),.5,40)}
 function updBeacons(dt){for(const b of[...M.beacons]){b.t+=dt;b.g.userData.light.visible=(b.t*4%1)<.5;if(!b.landed)b.g.rotation.x+=dt*9;if(b.ring){const q=(b.t*1.1)%1;b.ring.scale.setScalar(.4+q*3.5);b.ring.material.opacity=(1-q)*.6}
  if(!b.landed){b.v.y-=15*dt;b.g.position.addScaledVector(b.v,dt);const gy=Hf(b.g.position.x,b.g.position.z);if(b.g.position.y<gy+.1){b.g.position.y=gy+.1;if(b.v.length()>6){b.v.y=Math.abs(b.v.y)*.3;b.v.x*=.5;b.v.z*=.5}else{b.landed=true;b.t=0;b.g.rotation.set(0,0,0);
-   addBeam(b);
-   if(b.own){play('beep',b.g.position,1);const h=head();const dx=b.g.position.x-h.x,dz=b.g.position.z-h.z,l=Math.hypot(dx,dz)||1;b.dir=[dx/l,dz/l];netAll({t:'uplink',ev:b.ev,u:b.u.id,p:arr(b.g.position),d:b.dir});triggerUplink(b)}else{b.done=true;b.until=30}}}}
+   if(jammedAt(b.g.position))jamBeacon(b);else if(addBeam(b),b.own){play('beep',b.g.position,1);const h=head();const dx=b.g.position.x-h.x,dz=b.g.position.z-h.z,l=Math.hypot(dx,dz)||1;b.dir=[dx/l,dz/l];netAll({t:'uplink',ev:b.ev,u:b.u.id,p:arr(b.g.position),d:b.dir});triggerUplink(b)}else{b.done=true;b.until=30}}}}
  if(b.done&&b.t>b.until){world.remove(b.g);M.beacons.splice(M.beacons.indexOf(b),1)}}}
 // ---- strike helpers ----
 function reticle(p,rad,dur,col=0xff5a3a){const ret=new THREE.Mesh(RETG,new THREE.MeshBasicMaterial({map:RETICLE,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));ret.position.copy(p).y+=.3;world.add(ret);M.fx.push({t:0,dur,m:ret,rad,kind:'target'})}
@@ -1943,7 +2168,7 @@ function enemyShoot(e,tg,kind){const T=e.T,from=enemyCenter(e,V());if(e.parts.mu
  const aim=tv3.copy(tg.p);if(!tg.r)aim.y-=.4;else aim.y-=1.2;const dist=from.distanceTo(aim);let v;
  if(kind==='glob'){const tof=clamp(dist/13,.7,1.8);v=V((aim.x-from.x)/tof,0,(aim.z-from.z)/tof);v.y=(aim.y-from.y)/tof+.5*14*tof;v.x+=nz()*.6;v.z+=nz()*.6}
  else{const sp=BOLT[kind].sp;v=aim.clone().add(V(nz(),nz(),nz()).multiplyScalar(kind==='shell'?.7:kind==='orb'?.2:.8)).sub(from).normalize().multiplyScalar(sp)}
- addBolt(kind,from,v,T.dmg);if(NET.role==='host')bcast({t:'bolt',k:kind,p:arr(from),v:arr(v),dmg:T.dmg});
+ addBolt(kind,from,v,T.dmg);if(tg.ob&&Math.random()<.75)setTimeout(()=>{if(M&&!M.ended&&!tg.dead)tg.ob.hurt?.(T.dmg)},dist/(BOLT[kind]?.sp||12)*1000);if(NET.role==='host')bcast({t:'bolt',k:kind,p:arr(from),v:arr(v),dmg:T.dmg});
  play(kind==='glob'?'splat':kind==='shell'?'boom':kind==='rocket'?'thud':kind==='orb'?'hum':'zap',from,kind==='shell'?.7:.8,kind==='shell'?1.6:kind==='orb'?2:1)}
 // splash from enemy ordnance: each player only applies damage to themselves
 function enemyBlast(p,r,dmg,col){burst(p,18+r*4|0,col,r*2.2,.7,-6);smoke(p,4+r|0,col===0xa8ff30?0x6a7a2a:0x5a5450,r*.6,r*.4,2,.6);play(col===0xa8ff30?'splat':'boom',p,1.1,col===0xa8ff30?1:1.4);
@@ -2003,8 +2228,8 @@ function updEnemies(dt){if(NET.role==='client'){mirrorStep(dt);updBolts(dt);retu
   if(e.pos.y<lavaY)killEnemy(e)}
  updBolts(dt)}
 function spawner(dt){M.spawnT-=dt;if(M.spawnT>0||M.enemies.length>=M.D.cap)return;
- const busy=M.relays.some(r=>r.active)||M.phase==='waiting';const n=Math.max(1,Math.round((busy?rnd(2,4):rnd(3,6))*M.D.cnt));M.spawnT=(M.phase==='waiting'?9:busy?10:rnd(38,55))*M.D.rate;
- const TG=targets().filter(t=>!t.dead&&!t.dec);if(!TG.length)return;const hp=pick(TG).p;const a0=rnd(0,TAU);
+ const busy=M.relays.some(r=>r.active)||M.phase==='waiting'||M.hot;const n=Math.max(1,Math.round((busy?rnd(2,4):rnd(3,6))*M.D.cnt));M.spawnT=(M.phase==='waiting'?9:busy?10:rnd(38,55))*M.D.rate;
+ const TG=targets().filter(t=>!t.dead&&!t.dec&&!t.ob);if(!TG.length)return;const hp=pick(TG).p;const a0=rnd(0,TAU);
  for(let k=0;k<n;k++){const a=a0+rnd(-.5,.5),d=rnd(30,44);const p=V(hp.x+Math.cos(a)*d,0,hp.z+Math.sin(a)*d);if(Math.hypot(p.x,p.z)>140)continue;const e=spawnEnemy(p,true);
   if(e){burst(V(p.x,Hf(p.x,p.z)+.3,p.z),14,0x8a7a6a,3,1,-4);if(k===0)play(e.T.fac==='mech'?'zap':'chit',e.pos,1.2,e.T.fac==='dead'?.6:1)}}}
 
@@ -2128,7 +2353,7 @@ function htxt(g,s,x,y,size,col='#e6fbff',w=700,al='left',glow=true){g.font=`${w}
 const heading=()=>{cam.getWorldDirection(tv1);return Math.atan2(tv1.x,-tv1.z)};
 const bearing=(p)=>{const h=head();return Math.atan2(p.x-h.x,-(p.z-h.z))};
 const wrapA=a=>((a+PI)%TAU+TAU)%TAU-PI;
-function objCol(o){if(objDone(o))return null;if(o.pad)return M.phase==='main'?null:'#ffe08a';if(o.poi)return'#c8f0ff';return HO}
+function objCol(o){if(objDone(o)||o.locked?.())return null;if(o.pad)return M.phase==='main'?null:'#ffe08a';if(o.poi)return'#c8f0ff';return HO}
 function drawCompass(g,W,H){hframe(g,W,H,HC,.5);const hd=heading(),fov=1.25,cx=W/2,px=a=>cx+wrapA(a-hd)/fov*(W/2-20);
  for(let d=0;d<360;d+=15){const a=d*PI/180,x=px(a);if(Math.abs(wrapA(a-hd))>fov)continue;const card=d%90===0;g.fillStyle=card?'#e6fbff':'rgba(127,230,255,.6)';g.fillRect(x-1,card?H*.12:H*.2,2,card?H*.22:H*.12);
   if(card)htxt(g,'NESW'[d/90],x,H*.62,H*.3,'#e6fbff',700,'center');else if(d%45===0)htxt(g,String(d),x,H*.56,H*.2,'rgba(200,240,255,.7)',600,'center',false)}
@@ -2171,7 +2396,7 @@ function drawMini(g,W,H,p){const cx=W/2,cy=H/2,R0=Math.min(W,H)/2-6,sc=R0/MINR,h
    if(p){p.btns.push({x:x-22,y:y-22,w:44,h:44,fn:()=>{M.pin=o.id;play('ok',null,.6);toast(`Pinned to compass: ${o.name}.`)},dis:false})}}}
  g.restore();const hd=heading();g.save();g.translate(cx,cy);g.rotate(hd);g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,-11);g.lineTo(7,8);g.lineTo(0,4);g.lineTo(-7,8);g.closePath();g.fill();g.restore();
  g.strokeStyle=HC;g.lineWidth=3;g.beginPath();g.arc(cx,cy,R0,0,TAU);g.stroke();htxt(g,'N',cx,18,16,HC,700,'center')}
-function objText(){if(!M)return'';if(M.phase==='main'){const left=M.objs.filter(o=>o.main&&!objDone(o));const o=left[0];if(!o)return'';if(o.kind==='relay')return M.relays.some(r=>r.active&&!r.done)?'Hold the uplink area':`Start the ${o.name} uplink`;
+function objText(){if(!M)return'';if(M.phase==='main'){const left=M.objs.filter(o=>o.main&&!objDone(o));const o=left[0];if(!o)return'';if(o.text)return o.text();if(o.kind==='relay')return M.relays.some(r=>r.active&&!r.done)?'Hold the uplink area':`Start the ${o.name} uplink`;
   if(o.kind==='boss')return`Kill the ${o.name}`;return`Destroy ${left.length} ${FACTIONS[M.p.faction].structures.toLowerCase()} (explosives work best)`}
  if(M.phase==='extract')return'Call extraction at the pad';if(M.phase==='waiting')return`Defend the pad · shuttle in ${Math.ceil(M.extractT)} s`;if(M.phase==='landed')return'Get on the extraction pad';return''}
 // ---- wrist: minimap with pinnable objectives (orange), point at it with your gun hand and pull the trigger ----
@@ -2218,10 +2443,10 @@ function sayAll(m){toast(m,true);if(NET.role==='host')bcast({t:'toast',m})}
 function netUse(k){if(NET.role==='client'){sendHost({t:'use',k});play('beep')}else M.uses[k]?.()}
 function netMeChanged(){if(NET.role==='client')sendHost({t:'hello',...me()});else if(NET.role==='host')rosterChanged()}
 function netShot(a,ends,w=S.weapon){if(NET.role!=='solo')netAll({t:'shot',a:arr(a),b:ends.map(arr),w})}
-function hitTarget(tg,d,kind='melee'){if(tg.dec)return;if(!tg.pid)hurtPlayer(d,null,kind);else sendTo(tg.pid,{t:'hurt',d,k:kind})}
+function hitTarget(tg,d,kind='melee'){if(tg.dec)return;if(tg.ob){tg.ob.hurt?.(d);return}if(!tg.pid)hurtPlayer(d,null,kind);else sendTo(tg.pid,{t:'hurt',d,k:kind})}
 function targets(){const pl=mode==='planet'&&!!M;const mp=P.mech?mechCenter(V()):head().clone();const a=[{pid:null,p:mp,dead:P.dead||!pl,r:P.mech?1.5:0,hid:pl&&inSmoke(mp)}];
  if(M){for(const[id,r]of NET.peers)if(r.pose&&r.pose.m==='planet'&&r.pose.s===M.seed)a.push({pid:id,p:r.tgtH,dead:!!r.pose.d,r:r.pose.x?1.5:0,hid:inSmoke(r.tgtH)});
-  for(const ar of M.areas||[])if(ar.kind==='decoy')a.push({pid:null,dec:true,p:ar.pos,dead:false,r:0})}return a}
+  for(const ar of M.areas||[])if(ar.kind==='decoy')a.push({pid:null,dec:true,p:ar.pos,dead:false,r:0});for(const t of M.otg||[])a.push(t)}return a}
 async function hostSquad(){if(NET.role!=='solo'||NET.peer)return;setStatus('Opening a squad…');try{await loadPeer()}catch(e){return netFail('Could not load the co-op library. Check your connection.')}
  const code=String(10000+Math.floor(Math.random()*90000));let peer;try{peer=new Peer('starfall-wardens-'+code,peerOpts())}catch(e){return netFail('Co-op is not available in this browser.')}NET.peer=peer;
  peer.on('open',id=>{NET.role='host';NET.code=code;NET.myId=id;setStatus('Hosting · share the code with your squad');rosterChanged();toast(`Squad open. Code ${code}.`)});
@@ -2284,13 +2509,13 @@ function startFromHost(d,n){if(NET.role!=='client'||n>20||!d.plan)return;if(mode
 function remoteProj(d){if(mode!=='planet'||!M||M.ended||!PROJ[d.k])return;addProj(d.k,V(...d.p),V(...d.v),{src:'vis'})}
 function remoteBoom(d){if(mode!=='planet'||!M||M.ended)return;const m=M.mechs.find(q=>q.ev===d.ev);if(m)mechBoom(m,!!d.inst,true)}
 function snapshot(){const s={t:'s',pl:{}};s.pl[NET.myId]=myPose();for(const[id,r]of NET.peers)if(r.pose)s.pl[id]=r.pose;
- if(M&&!M.ended&&mode==='planet'){s.m=M.seed;s.e=M.enemies.map(e=>[e.id,ETN.indexOf(e.type),r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.g.rotation.y)]);s.ph=M.phase;s.xt=r2(M.extractT);s.lv=M.lives;s.c=[M.carry.c,M.carry.r];s.f=[M.found.req,M.found.medals,M.found.pois];s.k=M.kills;s.mt=Math.round(M.t);s.r=M.relays.map(r=>[r2(r.prog),r.active?1:0,r.done?1:0]);s.po=M.pois.map(q=>q.found?1:0);s.ob=M.objs.map(o=>o.done?1:0);s.sd=M.found.side||0}
+ if(M&&!M.ended&&mode==='planet'){s.m=M.seed;s.e=M.enemies.map(e=>[e.id,ETN.indexOf(e.type),r2(e.pos.x),r2(e.pos.y),r2(e.pos.z),r2(e.g.rotation.y)]);s.ph=M.phase;s.xt=r2(M.extractT);s.lv=M.lives;s.c=[M.carry.c,M.carry.r];s.f=[M.found.req,M.found.medals,M.found.pois];s.k=M.kills;s.mt=Math.round(M.t);s.r=M.relays.map(r=>[r2(r.prog),r.active?1:0,r.done?1:0]);s.po=M.pois.map(q=>q.found?1:0);s.ob=M.objs.map(o=>o.done?1:0);s.sd=M.found.side||0;s.mx=missionSnap()}
  bcast(s)}
 function applyState(d){for(const id in d.pl)if(id!==NET.myId)setPose(id,d.pl[id]);
  if(!M||M.ended||mode!=='planet'||d.m!==M.seed)return;const seen=new Set();
  for(const[id,ti,x,y,z,ry]of d.e){seen.add(id);let e=M.emap.get(id);if(!e){e=spawnEnemy(V(x,0,z),true,ETN[ti],id);if(!e)continue;e.pos.set(x,y,z)}(e.tp||(e.tp=V())).set(x,y,z);e.try=ry}
  for(const e of[...M.enemies])if(!seen.has(e.id))killEnemy(e);
- M.phase=d.ph;M.extractT=d.xt;M.lives=d.lv;M.carry={c:d.c[0],r:d.c[1]};Object.assign(M.found,{req:d.f[0],medals:d.f[1],pois:d.f[2],side:d.sd||0});if(d.ob)d.ob.forEach((f,i)=>{if(M.objs[i])M.objs[i].done=!!f});M.kills=d.k;M.t=d.mt;
+ M.phase=d.ph;M.extractT=d.xt;M.lives=d.lv;M.carry={c:d.c[0],r:d.c[1]};Object.assign(M.found,{req:d.f[0],medals:d.f[1],pois:d.f[2],side:d.sd||0});if(d.ob)d.ob.forEach((f,i)=>{if(M.objs[i])M.objs[i].done=!!f});missionApply(d.mx);M.kills=d.k;M.t=d.mt;
  d.r.forEach((a,i)=>{const r=M.relays[i];if(!r)return;r.prog=a[0];r.active=!!a[1];r.done=!!a[2]});d.po.forEach((f,i)=>{if(M.pois[i])M.pois[i].found=!!f});
  const now=performance.now();if(now-NET.consAt>600){NET.consAt=now;refreshCons()}}
 function refreshCons(){M.relays.forEach(r=>{if(r.done){r.con.userData.lamp.material.color.set(0x6dff9a);setCon(r.con,{line:'Uplink complete',prog:1,sub:'Online',col:'#9ff0b0'})}else if(r.active)setCon(r.con,{line:'Uplinking…',prog:r.prog,sub:'Stay within 15 m'});else setCon(r.con,{line:'Offline',sub:'Press the button to uplink',col:'#ffb39f'})});

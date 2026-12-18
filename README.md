@@ -6,10 +6,29 @@ An original sci-fi orbital-drop shooter for WebXR headsets (Meta Quest 2/3/3S/Pr
 
 ## What you do
 1. **Pick a world.** Grab the glowing handle on the war table (or point and pull the trigger). A top-down star map opens with **75 planets** split between three factions: the **red** sector (Rustline machines), the **yellow** sector (Chitter swarm) and the **purple** sector (the Hollow, the walking dead). Move the cursor with the stick and select a planet.
-2. **Pick a mission.** The planet becomes a 3D globe. Roll it with the stick; the mission pin facing you is selected. Missions: light the relays, purge the nests/foundries/crypts, hunt a faction leader, or recover a black box.
+2. **Pick a mission.** The planet becomes a 3D globe. Roll it with the stick; the mission pin facing you is selected. There are 12 mission types (see below).
 3. **Pick a landing zone** on the mission map, and set the **difficulty from 1 to 10** (right stick flick, or Z / X on desktop). Difficulty scales enemy numbers, toughness, heavy units, time limit and rewards.
 4. **Board.** Step onto one of the four drop platforms at the back of the bay to drop down into your pod. Choose your primary, armor, equipment and four uplinks there.
 5. **Salute to drop.** Squeeze the right grip and hold your fist to your chin (T on desktop). In a squad, the pods launch once everyone has saluted.
+
+## Mission types
+
+| Mission | What you do |
+|---|---|
+| Light the Relays | Start two uplink relays and hold each area while it syncs. |
+| Purge the Nests / Foundries / Crypts | Destroy three enemy structures. Explosives work best. |
+| Eliminate the faction leader | Hunt down the Hivelord, Siege Crawler or Gravelord. |
+| Recover the Black Box | Reach a crashed probe and hold while its flight data uploads. |
+| Fire the Sunspear | Prime the fuel pump, enter the launch code on the arrow keypad, then watch the missile clear the silo. |
+| Silence the Jammer | A tower blocks every uplink within 55 m. Fight in without call-ins, enter the override code and blow it up. |
+| Tap the Deep Vein | Start a core drill and keep it alive. Enemies attack the rig; if it stalls, restart it. |
+| Lead the Survivors Out | Open a shelter and walk colonists to the lifter. They only move while a Warden is close, and the enemy hunts them. |
+| Restore the Battery Bank | Carry three power cells from a crash site to a battery bank. Carriers are slower and drop the cell if they fall. |
+| Cull the Brood / Scrap the War Column / Lay the Horde to Rest | Kill a set number of hostiles while they keep pouring in. |
+| Lightning Raid | Four structures packed close together, on a much shorter timer. |
+| Claim the High Ground | Raise the Warden standard on a hilltop. It only climbs while you stand by it and no enemy is within 20 m. |
+
+Code consoles: point at the arrows on the screen and pull the trigger (VR), or stand at the console and press the arrow keys (desktop). A wrong input resets the sequence. Every mission state, including codes, survivors, carried cells, the drill and the flag, is synced in co-op.
 
 Every mission map is generated from its own seed: terrain, craters, ridges, water, lava, objective sites, outposts, ultra caches and patrols are different each time.
 
