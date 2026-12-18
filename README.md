@@ -10,6 +10,17 @@ An original sci-fi orbital-drop shooter for WebXR headsets (Meta Quest 2/3/3S/Pr
 - Samples only count if you extract. If you go down, you drop them where you fell.
 - Four worlds: forest, desert, ice and volcanic, each with its own weather and enemies.
 
+## Co-op (up to 4 players)
+Aboard the carrier, go to the **Squad co-op** panel on the back wall, left of the drop pod.
+- **Host a squad** gives you a 5-digit code. Share it with your friends.
+- **Join a squad**: type the code on the panel's keypad (or the number keys on desktop).
+- The host picks the planet and launches the drop pod, and the whole squad drops together. Friends who join while a mission is underway drop in next to the host.
+- Reinforcements, samples, requisition and medal finds are shared. The shuttle leaves when every living squad member is on the pad. Each player keeps their own progress and upgrades.
+- **Mic** turns on voice chat (also in the in-game menu). Teammates get quieter the farther away they are.
+- VR and desktop players can play together.
+
+Co-op is peer-to-peer (WebRTC via [PeerJS](https://peerjs.com)). The host's game runs the mission, so the host needs a decent connection. It uses PeerJS's free public signaling server, so all players need internet access. For a local test server, run `npx peerjs --port 9000` and open the page with `?peer=localhost:9000`.
+
 ## Controls
 | | Quest / VR | Desktop |
 |---|---|---|
