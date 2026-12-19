@@ -5,11 +5,12 @@ An original sci-fi orbital-drop shooter for WebXR headsets (Meta Quest 2/3/3S/Pr
 **Play:** https://buildrandomstuff.github.io/starfall/ — open it in Quest Browser and press **Enter VR**.
 
 ## What you do
-1. **Pick a world.** Grab the glowing handle on the war table (or point and pull the trigger). A top-down star map opens with **75 planets** split between three factions: the **red** sector (Rustline machines), the **yellow** sector (Chitter swarm) and the **purple** sector (the Hollow, the walking dead). Move the cursor with the stick and select a planet.
+1. **Pick a world.** Grab the glowing handle on the war table (or point and pull the trigger). A top-down star map opens with **75 planets** split between three factions: the **red** sector (Rustline machines), the **yellow** sector (Chitter swarm) and the **purple** sector (the Hollow, the walking dead). Move the cursor with the stick and select a planet. The *Long Vigil* then makes an **FTL jump** there: VIGIL, the ship's AI, announces it over the PA (chime plus a voice and caption), the stars stretch into a warp tunnel and the new planet swings into view.
 2. **Pick a mission.** The planet becomes a 3D globe. Roll it with the stick; the mission pin facing you is selected. There are 12 mission types (see below).
-3. **Pick a landing zone** on the mission map, and set the **difficulty from 1 to 10** (right stick flick, or Z / X on desktop). Difficulty scales enemy numbers, toughness, heavy units, time limit and rewards.
+3. **Pick a landing zone** on the mission map. The map shows **enemy intel**: heavy camps with the unit type (Tank, Charger, Abomination...), patrol routes, the target and extraction. Put the marker on the objective for a **hot drop**: you land right at it, and your pod kills anything under it on impact. Also on this screen: and set the **difficulty from 1 to 10** (right stick flick, or Z / X on desktop). Difficulty scales enemy numbers, toughness, heavy units, time limit and rewards.
 4. **Board.** Step onto one of the four drop platforms at the back of the bay to drop down into your pod. Choose your primary, armor, equipment and four uplinks there.
 5. **Salute to drop.** Squeeze the right grip and hold your fist to your chin (T on desktop). In a squad, the pods launch once everyone has saluted.
+6. **The drop** is a 20-second ride: the pod falls away from the carrier, burns through the atmosphere, punches through the clouds and fires its retro thrusters over the landing zone, with your squad's pods falling alongside. On desktop you watch from a chase camera; press Space or Enter to skip ahead to the cloud break.
 
 ## Mission types
 
@@ -30,7 +31,7 @@ An original sci-fi orbital-drop shooter for WebXR headsets (Meta Quest 2/3/3S/Pr
 
 Code consoles: point at the arrows on the screen and pull the trigger (VR), or stand at the console and press the arrow keys (desktop). A wrong input resets the sequence. Every mission state, including codes, survivors, carried cells, the drill and the flag, is synced in co-op.
 
-Every mission map is generated from its own seed: terrain, craters, ridges, water, lava, objective sites, outposts, ultra caches and patrols are different each time.
+Maps are 640 m across, with six outposts, five ultra caches and up to six heavy camps. Every mission map is generated from its own seed: terrain, craters, ridges, water, lava, objective sites, outposts, ultra caches and patrols are different each time.
 
 ## Factions
 Each faction fights differently and has its own lineup:
